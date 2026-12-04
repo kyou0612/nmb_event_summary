@@ -146,7 +146,6 @@ dialog.hist dd small { color: var(--muted); }
   <div class="bar-row">
     <div class="summary" id="summary"></div>
     <div class="tools">
-      <input type="search" id="q" placeholder="メンバーで絞り込み" aria-label="メンバーで絞り込み">
       <label for="only"><input type="checkbox" id="only">企画のある人だけ</label>
     </div>
   </div>
@@ -228,11 +227,10 @@ function nameHtml(r) {
 
 function render() {
   const ev = DATA.events.find((e) => e.key === cur);
-  const q = $('#q').value.trim();
   const only = $('#only').checked;
   const times = ev.kind === 'online' ? TIMES.online : ev.venue === '幕張メッセ' ? TIMES.makuhari : TIMES.hand;
   const has = (r) => r.cells.some((c) => c && (c.plan || c.star));
-  const rows = ev.rows.filter((r) => (!q || r.name.includes(q)) && (!SEL.size || SEL.has(r.name)) && (!only || has(r)));
+  const rows = ev.rows.filter((r) => (!SEL.size || SEL.has(r.name)) && (!only || has(r)));
   const so = ev.rows.reduce((a, r) => a + r.cells.filter((c) => c && c.so).length, 0);
   $('#summary').innerHTML = `<span>企画あり <b>${ev.rows.filter(has).length}</b> / ${ev.rows.length} 名</span><span>完売 <b>${so}</b> 枠</span>`;
   if (!rows.length) { $('#box').innerHTML = '<div class="empty">条件に合うメンバーがいません。絞り込みを外してください。</div>'; return; }
@@ -252,7 +250,6 @@ $('#tabs').addEventListener('click', (e) => {
   renderTabs(); render();
   $('#box').scrollTop = 0;
 });
-$('#q').addEventListener('input', render);
 $('#only').addEventListener('change', () => { try { localStorage.setItem('nmb34-plans-only', $('#only').checked ? '1' : '0'); } catch (e) {} render(); });
 window.addEventListener('hashchange', () => {
   const ev = DATA.events.find((e) => e.key.replace('-', '') === location.hash.replace('#d', ''));
