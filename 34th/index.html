@@ -75,8 +75,10 @@ td { border-bottom: 1px solid var(--line); vertical-align: top; padding: 7px 7px
 td + td { border-left: 1px solid var(--line); }
 td.name { font-weight: 700; font-size: .84rem; vertical-align: middle; padding-left: 10px; }
 td.name .n { display: block; color: var(--muted); font-weight: 400; font-size: .68rem; }
-td.so { background: repeating-linear-gradient(135deg, var(--void) 0 6px, var(--line) 6px 8px) !important; box-shadow: none; }
-td.so .plan, td.so .rec, td.so .none { color: var(--muted) !important; opacity: .7; }
+tbody tr td.so { background-image: linear-gradient(rgba(0,0,0,.12), rgba(0,0,0,.12)), repeating-linear-gradient(135deg, rgba(0,0,0,.13) 0 2px, transparent 2px 8px) !important; box-shadow: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) tbody tr td.so { background-image: linear-gradient(rgba(0,0,0,.2), rgba(0,0,0,.2)), repeating-linear-gradient(135deg, rgba(0,0,0,.25) 0 2px, transparent 2px 8px) !important; } }
+:root[data-theme="dark"] tbody tr td.so { background-image: linear-gradient(rgba(0,0,0,.2), rgba(0,0,0,.2)), repeating-linear-gradient(135deg, rgba(0,0,0,.25) 0 2px, transparent 2px 8px) !important; }
+tbody tr td.so .plan, td.so .rec, td.so .none { color: var(--muted) !important; opacity: .7; }
 td.so .plan span { color: var(--muted) !important; }
 .sotag { display: inline-block; font-size: .62rem; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; margin-top: 3px; }
 td.void { background: var(--void) !important; }
@@ -145,7 +147,7 @@ dialog.hist dd small { color: var(--muted); }
     <span><b style="color:var(--outfit)">服装</b>・<b style="color:var(--event)">企画</b>で文字色が違います</span>
     <span><b style="color:var(--accent)">★</b>本人のおすすめ部</span>
     <span>—＝告知なし</span>
-    <span><i class="sw" style="background:repeating-linear-gradient(135deg,var(--void) 0 3px,var(--line) 3px 4px);border:1px solid var(--line)"></i>斜線グレー＝完売</span>
+    <span><i class="sw" style="background:linear-gradient(rgba(0,0,0,.07),rgba(0,0,0,.07)),repeating-linear-gradient(135deg,rgba(0,0,0,.18) 0 1px,transparent 1px 4px),var(--surface);border:1px solid var(--line)"></i>暗め斜線＝完売</span>
     <span>𝕏 企画ポスト＝企画を告知した最新の投稿</span>
     <span><i class="sw" style="background:var(--void);border:1px solid var(--line)"></i>無地グレー＝参加なし</span>
   </div>
@@ -182,7 +184,7 @@ function fmtPlan(label) {  // 「服＋企画」を服（オレンジ）と企�
 function cellHtml(c) {
   if (!c) return '<td class="void"></td>';
   const tag = c.so ? '<div><span class="sotag">完売</span></div>' : '';
-  const cls = c.so ? 'so' : c.plan ? 'has-plan' : '';
+  const cls = (c.so ? 'so ' : '') + (c.plan ? 'has-plan' : '');
   let inner;
   if (c.plan) inner = `<div class="plan" title="${esc(c.plan)}">${c.star ? '<span class="star">★</span>' : ''}${fmtPlan(c.plan)}</div>`;
   else if (c.star) inner = '<span class="rec">★おすすめ</span>';
