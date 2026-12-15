@@ -114,6 +114,28 @@ tbody tr td.has-plan { background: var(--accent-wash); }
   .table-box { max-height: calc(100vh - 250px); }
   .tools input[type="search"] { width: 9rem; }
 }
+
+.chd > summary { cursor: pointer; font-size: .84rem; font-weight: 700; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.chd[open] > summary { margin-bottom: 8px; }
+.mcards { display: grid; gap: 8px; padding: 2px; }
+.mc { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px 8px; }
+.mc .mh { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 5px; }
+.mc .mn { font-weight: 700; font-size: .95rem; }
+.mc .mn a.xl { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+.mc .mh a.xp { margin: 0; }
+.mc .ml { display: grid; grid-template-columns: 3.6rem 1fr; gap: 6px; align-items: start; padding: 5px 0; border-top: 1px solid var(--line); }
+.mc .mb { font-size: .74rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 1px; }
+.mc .mp { font-size: .84rem; line-height: 1.4; font-weight: 700; word-break: break-all; }
+.mc .ml.has { box-shadow: inset 3px 0 0 var(--accent); padding-left: 8px; background: var(--accent-wash); }
+.mc .ml.so { background-image: repeating-linear-gradient(135deg, rgba(0,0,0,.10) 0 2px, transparent 2px 8px); }
+.mc .ml.so .mp { color: var(--muted); }
+.mc .ml.so .mp span { color: var(--muted) !important; }
+.mc .ml.off .mp { color: var(--muted); font-weight: 400; }
+@media (max-width: 640px) {
+  .table-box.m { max-height: none; min-height: 0; overflow: visible; border: 0; background: none; }
+  .tab { min-width: 84px; padding: 8px 10px; }
+  .chipgrp .gl { width: 100%; }
+}
 @media (prefers-reduced-motion: no-preference) { .tab { transition: background .15s, color .15s; } }
 .hist-row { margin: 0; text-align: right; }
 .hist-btn { font: inherit; font-size: .7rem; color: var(--muted); background: none; border: 0; padding: 2px 4px; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
@@ -176,6 +198,7 @@ const TIMES = {
 let cur = null;
 try { if (localStorage.getItem('nmb34-plans-only') === '1') $('#only').checked = true; } catch (e) {}
 
+const MQ = window.matchMedia('(max-width: 640px)');
 const SEL = new Set();
 try { JSON.parse(localStorage.getItem('nmb34-sel') || '[]').forEach((n) => SEL.add(n)); } catch (e) {}
 function renderChips() {
@@ -183,9 +206,12 @@ function renderChips() {
   const gen = DATA.gen || {}; const groups = {};
   [...names].forEach((n) => { (groups[gen[n] || 'その他'] = groups[gen[n] || 'その他'] || []).push(n); });
   const num = (g) => (g.startsWith('ドラフト') ? 3.5 : parseFloat(g) || 99);
-  $('#chips').innerHTML = `<div class="chipbar"><span>メンバーで絞り込み（押したメンバーだけ表示・未選択なら全員）</span>${SEL.size ? '<button class="chipclear" type="button" id="chipClear">選択を解除（' + SEL.size + '名）</button>' : ''}</div>`
+  const wasOpen = !!document.querySelector('#chips details[open]');
+  const html = `<div class="chipbar"><span>メンバーで絞り込み（押したメンバーだけ表示・未選択なら全員）</span>${SEL.size ? '<button class="chipclear" type="button" id="chipClear">選択を解除（' + SEL.size + '名）</button>' : ''}</div>`
     + Object.keys(groups).sort((a, b) => num(a) - num(b)).map((g) =>
       `<div class="chipgrp"><span class="gl">${esc(g)}</span>${groups[g].map((n) => `<button class="chip" type="button" data-n="${esc(n)}" aria-pressed="${SEL.has(n)}">${esc(n)}</button>`).join('')}</div>`).join('');
+  $('#chips').innerHTML = MQ.matches
+    ? `<details class="chd"${wasOpen ? ' open' : ''}><summary>メンバーで絞り込み${SEL.size ? '（' + SEL.size + '名選択中）' : ''}</summary>${html}</details>` : html;
 }
 $('#chips').addEventListener('click', (e) => {
   const b = e.target.closest('.chip'), c = e.target.closest('#chipClear');
@@ -225,6 +251,31 @@ function nameHtml(r) {
     + `<a class="xp" href="${u}" target="_blank" rel="noopener" aria-label="${esc(r.name)} の企画ポストを X で開く">𝕏 企画ポスト ↗</a>`;
 }
 
+
+function cardHtml(r, ev) {
+  const groups = [];
+  ev.cols.forEach((n, i) => {
+    const c = r.cells[i]; if (!c) return;
+    const sig = [c.plan || '', c.star ? 1 : 0, c.so ? 1 : 0].join('|');
+    const g = groups[groups.length - 1];
+    if (g && g.sig === sig && g.last === n - 1) { g.last = n; } else groups.push({ sig, c, first: n, last: n });
+  });
+  const lines = groups.map((g) => {
+    const c = g.c;
+    const lab = g.first === g.last ? g.first + '部' : g.first + '〜' + g.last + '部';
+    const has = c.plan || c.star;
+    let t = c.plan ? (c.star ? '<span class="star">★</span>' : '') + fmtPlan(c.plan) : c.star ? '<span class="rec">★おすすめ</span>' : '企画なし';
+    if (c.so) t += ' <span class="sotag">完売</span>';
+    return `<div class="ml${c.plan ? ' has' : ''}${c.so ? ' so' : ''}${has ? '' : ' off'}"><span class="mb">${lab}</span><span class="mp">${t}</span></div>`;
+  }).join('');
+  const nm = r.x && /^https:\/\/x\.com\//.test(r.x)
+    ? `<a class="xl" href="${esc(r.x)}" target="_blank" rel="noopener">${esc(r.name)}</a>` : esc(r.name);
+  const xp = r.x && /^https:\/\/x\.com\//.test(r.x)
+    ? `<a class="xp" href="${esc(r.x)}" target="_blank" rel="noopener" aria-label="${esc(r.name)} の企画ポストを X で開く">𝕏 企画ポスト ↗</a>` : '';
+  return `<div class="mc"><div class="mh"><span class="mn">${nm}</span>${xp}</div>${lines || '<div class="ml off"><span class="mp">参加なし</span></div>'}</div>`;
+}
+MQ.addEventListener('change', () => { renderChips(); render(); });
+
 function render() {
   const ev = DATA.events.find((e) => e.key === cur);
   const only = $('#only').checked;
@@ -234,6 +285,8 @@ function render() {
   const so = ev.rows.reduce((a, r) => a + r.cells.filter((c) => c && c.so).length, 0);
   $('#summary').innerHTML = `<span>企画あり <b>${ev.rows.filter(has).length}</b> / ${ev.rows.length} 名</span><span>完売 <b>${so}</b> 枠</span>`;
   if (!rows.length) { $('#box').innerHTML = '<div class="empty">条件に合うメンバーがいません。絞り込みを外してください。</div>'; return; }
+  $('#box').classList.toggle('m', MQ.matches);
+  if (MQ.matches) { $('#box').innerHTML = `<div class="mcards">${rows.map((r) => cardHtml(r, ev)).join('')}</div>`; return; }
   const head = `<colgroup><col class="c-name">${ev.cols.map(() => '<col class="c-slot">').join('')}</colgroup>`
     + `<thead><tr><th class="name">メンバー</th>${ev.cols.map((n) => `<th>${n}部<span class="t">${times[n - 1] || ''}〜</span></th>`).join('')}</tr></thead>`;
   const body = rows.map((r) => {
